@@ -157,7 +157,7 @@
     }
   });
 
-  async function startNewSearch() {
+  function startNewSearch() {
     const q = searchInput.value.trim();
     closeExpanded();
     grid.innerHTML = "";
@@ -165,44 +165,49 @@
     hasMore = true;
     currentQuery = q;
     if (!q) return;
-    await fetchGifs();
+    fetchGifs();
   }
 
-  async function fetchGifs() {
+  function fetchGifs() {
     if (isLoading || !hasMore || !currentQuery) return;
     isLoading = true;
     footerText.textContent = "Loading...";
 
-    try {
-      const url = `https://giphy.com{encodeURIComponent(API_KEY)}&q=${encodeURIComponent(currentQuery)}&limit=${PAGE_SIZE}&offset=${offset}&rating=pg-13`;
-      const res = await fetch(url);
-      const json = await res.json();
+    const oldScript = document.getElementById("giphyJsonp");
+    if (oldScript) oldScript.remove();
 
-      if (!res.ok) {
-        footerText.textContent = json.message || "Invalid API Key";
-        isLoading = false;
-        return;
-      }
-
-      json.data.forEach((gif) => {
-        const tile = document.createElement("div");
-        tile.className = "tile";
-        const img = document.createElement("img");
-        img.src = gif.images.fixed_width_small.url;
-        img.loading = "lazy";
-        tile.appendChild(img);
-        tile.addEventListener("click", () => openExpanded(gif.images.original.url));
-        grid.appendChild(tile);
-      });
-
-      offset += json.pagination.count;
-      hasMore = offset < json.pagination.total_count;
-      footerText.textContent = hasMore ? "Scroll to Load More..." : "End of results";
-    } catch (err) {
-      footerText.textContent = "Network error — check connection";
-    }
-    isLoading = false;
+    const script = document.createElement("script");
+    script.id = "giphyJsonp";
+    script.src = `https://giphy.com{encodeURIComponent(API_KEY)}&q=${encodeURIComponent(currentQuery)}&limit=${PAGE_SIZE}&offset=${offset}&rating=pg-13&callback=handleGiphyResponse`;
+    script.onerror = () => {
+      footerText.textContent = "Blocked — check API key or Wi-Fi/ad-blocker";
+      isLoading = false;
+    };
+    document.body.appendChild(script);
   }
+
+  window.handleGiphyResponse = function(json) {
+    isLoading = false;
+    if (!json || !Array.isArray(json.data)) {
+      footerText.textContent = (json && json.message) || "Invalid API Key";
+      return;
+    }
+
+    json.data.forEach((gif) => {
+      const tile = document.createElement("div");
+      tile.className = "tile";
+      const img = document.createElement("img");
+      img.src = gif.images.fixed_width_small.url;
+      img.loading = "lazy";
+      tile.appendChild(img);
+      tile.addEventListener("click", () => openExpanded(gif.images.original.url));
+      grid.appendChild(tile);
+    });
+
+    offset += json.pagination.count;
+    hasMore = offset < json.pagination.total_count;
+    footerText.textContent = hasMore ? "Scroll to Load More..." : "End of results";
+  };
 
   function openExpanded(originalUrl) {
     selectedGifUrl = originalUrl;
@@ -246,5 +251,3 @@
     }
   });
 </script>
-</body>
-</html>
