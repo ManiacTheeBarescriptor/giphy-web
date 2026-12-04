@@ -123,3 +123,128 @@
     <button id="downloadBtn" class="download-btn">⬇</button>
   </div>
   <div id="footerText" class="footer">Scroll to Load More...</div>
+<script>
+  const API_KEY = "YOUR_GIPHY_API_KEY";
+  const PAGE_SIZE = 20;
+
+  let currentQuery = "";
+  let offset = 0;
+  let isLoading = false;
+  let hasMore = true;
+  let selectedGifUrl = "";
+
+  const searchInput = document.getElementById("searchInput");
+  const grid = document.getElementById("grid");
+  const expandedWrap = document.getElementById("expandedWrap");
+  const expandedImg = document.getElementById("expandedImg");
+  const closeBtn = document.getElementById("closeBtn");
+  const downloadBtn = document.getElementById("downloadBtn");
+  const footerText = document.getElementById("footerText");
+
+  searchInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      searchInput.blur();
+      startNewSearch();
+    }
+  });
+
+  searchInput.addEventListener("input", () => {
+    if (searchInput.value.trim() === "") {
+      grid.innerHTML = "";
+      closeExpanded();
+      footerText.style.display = "block";
+    }
+  });
+
+  async function startNewSearch() {
+    const q = searchInput.value.trim();
+    closeExpanded();
+    grid.innerHTML = "";
+    offset = 0;
+    hasMore = true;
+    currentQuery = q;
+    if (!q) return;
+    await fetchGifs();
+  }
+
+  async function fetchGifs() {
+    if (isLoading || !hasMore || !currentQuery) return;
+    isLoading = true;
+    footerText.textContent = "Loading...";
+
+    try {
+      const url = `https://giphy.com{encodeURIComponent(API_KEY)}&q=${encodeURIComponent(currentQuery)}&limit=${PAGE_SIZE}&offset=${offset}&rating=pg-13`;
+      const res = await fetch(url);
+      const json = await res.json();
+
+      if (!res.ok) {
+        footerText.textContent = json.message || "Invalid API Key";
+        isLoading = false;
+        return;
+      }
+
+      json.data.forEach((gif) => {
+        const tile = document.createElement("div");
+        tile.className = "tile";
+        const img = document.createElement("img");
+        img.src = gif.images.fixed_width_small.url;
+        img.loading = "lazy";
+        tile.appendChild(img);
+        tile.addEventListener("click", () => openExpanded(gif.images.original.url));
+        grid.appendChild(tile);
+      });
+
+      offset += json.pagination.count;
+      hasMore = offset < json.pagination.total_count;
+      footerText.textContent = hasMore ? "Scroll to Load More..." : "End of results";
+    } catch (err) {
+      footerText.textContent = "Network error — check connection";
+    }
+    isLoading = false;
+  }
+
+  function openExpanded(originalUrl) {
+    selectedGifUrl = originalUrl;
+    expandedImg.src = originalUrl;
+    grid.style.display = "none";
+    footerText.style.display = "none";
+    expandedWrap.style.display = "flex";
+  }
+
+  function closeExpanded() {
+    expandedWrap.style.display = "none";
+    expandedImg.src = "";
+    grid.style.display = "grid";
+    footerText.style.display = "block";
+  }
+
+  closeBtn.addEventListener("click", closeExpanded);
+
+  downloadBtn.addEventListener("click", async () => {
+    if (!selectedGifUrl) return;
+    downloadBtn.textContent = "…";
+    try {
+      const res = await fetch(selectedGifUrl);
+      const blob = await res.blob();
+      const file = new File([blob], "giphy.gif", { type: "image/gif" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file] });
+      } else {
+        window.open(selectedGifUrl, "_blank");
+      }
+    } catch (e) {
+      window.open(selectedGifUrl, "_blank");
+    }
+    downloadBtn.textContent = "⬇";
+  });
+
+  window.addEventListener("scroll", () => {
+    if (expandedWrap.style.display === "flex") return;
+    if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 200) {
+      fetchGifs();
+    }
+  });
+</script>
+</body>
+</html>
