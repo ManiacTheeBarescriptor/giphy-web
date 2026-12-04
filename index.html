@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="GIPHY" />
+<title>GIPHY</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    background-color: #595959;
+    color: #ffffff;
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px 14px 32px;
+  }
+  .header {
+    background-color: #404040;
+    border: 2px solid #000000;
+    padding: 6px 18px;
+    font-size: 28px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    margin-bottom: 18px;
+  }
+  .search-wrap { width: 100%; max-width: 480px; margin-bottom: 18px; }
+  .search-input {
+    width: 100%;
+    background-color: #292929;
+    border: 2px solid #000000;
+    color: #ffffff;
+    font-size: 18px;
+    font-weight: 600;
+    padding: 10px 14px;
+    outline: none;
+    border-radius: 0;
+  }
+  .search-input::placeholder { color: #737373; }
+  .grid {
+    width: 100%;
+    max-width: 480px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  .tile {
+    aspect-ratio: 1 / 1;
+    background-color: #ccd4dc;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .expanded-wrap {
+    width: 100%;
+    max-width: 480px;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+  }
+  .expanded-box {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    background-color: #ccd4dc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .expanded-box img { width: 100%; height: 100%; object-fit: contain; }
+  .close-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: transparent;
+    border: none;
+    color: #1f1f1f;
+    font-size: 28px;
+    font-weight: 700;
+    padding: 6px 10px;
+    cursor: pointer;
+  }
+  .download-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background-color: #ccd4dc;
+    border: none;
+    color: #2e2e2e;
+    font-size: 20px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .footer {
+    margin-top: auto;
+    padding-top: 28px;
+    font-size: 18px;
+    font-weight: 700;
+    color: #1f1f1f;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+  <div class="header">GIPHY</div>
+  <div class="search-wrap">
+    <input id="searchInput" class="search-input" type="search" placeholder="Search Bar" autocomplete="off" />
+  </div>
+  <div id="grid" class="grid"></div>
+  <div id="expandedWrap" class="expanded-wrap" style="display: none;">
+    <div class="expanded-box">
+      <img id="expandedImg" src="" alt="" />
+      <button id="closeBtn" class="close-btn">✕</button>
+    </div>
+    <button id="downloadBtn" class="download-btn">⬇</button>
+  </div>
+  <div id="footerText" class="footer">Scroll to Load More...</div>
